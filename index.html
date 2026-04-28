@@ -8,8 +8,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Намаз">
 <meta name="description" content="Расписание намазов с уведомлениями">
-<link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icon-192.png">
 <title>Намаз — Расписание молитв</title>
 <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Nunito:wght@300;400;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -964,7 +964,8 @@ function init() {
 
   // Service Worker
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js').catch(() => {});
+    const base = location.pathname.endsWith('/') ? location.pathname : location.pathname.replace(/\/[^/]+$/, '/');
+    navigator.serviceWorker.register(base + 'sw.js', { scope: base }).catch(() => {});
   }
 }
 
