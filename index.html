@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0a0e1a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Намаз">
+<meta name="description" content="Расписание намазов с уведомлениями">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Намаз — Расписание молитв</title>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Nunito:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0e1a;
+  --card: #111827;
+  --card2: #0f1520;
+  --border: #1e2a3a;
+  --gold: #c9a84c;
+  --gold2: #e8c87a;
+  --teal: #3fbfad;
+  --teal2: #5dd9c7;
+  --red: #e05c5c;
+  --text: #e8eef6;
+  --muted: #6b7a90;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  height: 100%;
+  overflow-x: hidden;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Nunito', sans-serif;
+  min-height: 100vh;
+  padding-top: var(--safe-top);
+  padding-bottom: calc(var(--safe-bottom) + 16px);
+  background-image:
+    radial-gradient(ellipse 80% 40% at 50% -10%, rgba(201,168,76,0.12) 0%, transparent 70%),
+    radial-gradient(ellipse 60% 50% at 100% 100%, rgba(63,191,173,0.07) 0%, transparent 60%);
+}
+
+/* ── HEADER ── */
+.app-header {
+  padding: 20px 20px 0;
+  animation: fadeDown 0.6s ease both;
+}
+
+.header-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+.header-arabic {
+  font-family: 'Amiri', serif;
+  font-size: 1.6rem;
+  color: var(--gold);
+  line-height: 1;
+}
+
+.header-hijri {
+  font-size: 0.7rem;
+  color: var(--muted);
+  letter-spacing: 0.08em;
+  margin-top: 4px;
+}
+
+.btn-settings {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  width: 40px; height: 40px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  font-size: 1.1rem;
+  transition: border-color 0.2s;
+  flex-shrink: 0;
+}
+.btn-settings:hover { border-color: var(--gold); }
+
+.city-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+.city-name {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--teal);
+}
+.city-date {
+  font-size: 0.75rem;
+  color: var(--muted);
+  margin-left: auto;
+}
+
+/* ── CLOCK ── */
+.clock-section {
+  padding: 16px 20px;
+  animation: fadeDown 0.6s ease 0.05s both;
+}
+
+.clock-card {
+  background: linear-gradient(135deg, #111827, #0f1e2e);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 20px;
+  position: relative;
+  overflow: hidden;
+}
+
+.clock-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(201,168,76,0.4), transparent);
+}
+
+.clock-time {
+  font-size: 3rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  color: var(--text);
+}
+
+.clock-sub {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.next-prayer-label {
+  font-size: 0.72rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+.next-prayer-name {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--gold2);
+}
+.next-prayer-countdown {
+  font-size: 0.85rem;
+  color: var(--teal);
+  font-weight: 600;
+  margin-left: auto;
+}
+
+.clock-ornament {
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-family: 'Amiri', serif;
+  font-size: 4rem;
+  color: rgba(201,168,76,0.06);
+  pointer-events: none;
+  line-height: 1;
+}
+
+/* ── NOTIFICATION BAR ── */
+.notif-bar {
+  margin: 0 20px 12px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: opacity 0.2s;
+  animation: fadeUp 0.5s ease 0.1s both;
+}
+.notif-bar.denied { background: rgba(224,92,92,0.1); border: 1px solid rgba(224,92,92,0.2); color: var(--red); }
+.notif-bar.ask { background: rgba(201,168,76,0.08); border: 1px solid rgba(201,168,76,0.2); color: var(--gold2); }
+.notif-bar.granted { background: rgba(63,191,173,0.08); border: 1px solid rgba(63,191,173,0.2); color: var(--teal2); }
+.notif-bar span { font-weight: 600; }
+.notif-bar .nb-icon { font-size: 1rem; flex-shrink: 0; }
+.notif-bar .nb-arrow { margin-left: auto; opacity: 0.6; font-size: 0.9rem; }
+
+/* ── PROGRESS ── */
+.progress-section {
+  padding: 0 20px 14px;
+  animation: fadeUp 0.5s ease 0.12s both;
+}
+.prog-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  color: var(--muted);
+  margin-bottom: 7px;
+}
+.prog-count { color: var(--gold); font-weight: 700; }
+.prog-track {
+  height: 4px;
+  background: var(--border);
+  border-radius: 99px;
+  overflow: hidden;
+}
+.prog-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--gold), var(--teal));
+  border-radius: 99px;
+  transition: width 0.5s cubic-bezier(.34,1.56,.64,1);
+}
+
+/* ── SUNRISE PILL ── */
+.sunrise-pill {
+  margin: 0 20px 14px;
+  padding: 10px 16px;
+  background: var(--card2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+  animation: fadeUp 0.5s ease 0.14s both;
+}
+.sunrise-pill .sp-icon { font-size: 1rem; }
+.sunrise-pill .sp-label { color: var(--muted); }
+.sunrise-pill .sp-time { color: var(--teal); font-weight: 700; margin-left: auto; }
+
+/* ── NAMAZ LIST ── */
+.namaz-section {
+  padding: 0 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.namaz-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  transition: transform 0.15s, border-color 0.2s, background 0.25s;
+  animation: fadeUp 0.5s ease both;
+  position: relative;
+  overflow: hidden;
+  user-select: none;
+}
+
+.namaz-card::after {
+  content: '';
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 3px;
+  background: var(--gold);
+  border-radius: 3px 0 0 3px;
+  transition: background 0.25s;
+}
+
+.namaz-card.next-up {
+  border-color: rgba(201,168,76,0.35);
+  background: linear-gradient(135deg, #161e2e, #111827);
+}
+.namaz-card.next-up::after { background: var(--gold2); }
+
+.namaz-card.past { opacity: 0.65; }
+.namaz-card.done {
+  background: #0c1118;
+  border-color: #141b26;
+}
+.namaz-card.done::after { background: #1e2a3a; }
+.namaz-card.done .nc-name { color: #2d3a50; }
+.namaz-card.done .nc-ar { color: #1e2a3a; }
+.namaz-card.done .nc-desc { color: #1e2a3a; }
+.namaz-card.done .nc-time { color: #1e2a3a; }
+.namaz-card.done .nc-subtime { color: #1e2a3a; }
+
+.namaz-card:not(.done):hover { transform: translateY(-1px); }
+.namaz-card:active { transform: scale(0.98); }
+
+.nc-check {
+  width: 26px; height: 26px;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+  flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.8rem;
+  color: transparent;
+  transition: all 0.25s;
+}
+.namaz-card.done .nc-check {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: #0a0e1a;
+}
+
+.nc-emoji { font-size: 1.4rem; flex-shrink: 0; }
+
+.nc-info { flex: 1; min-width: 0; }
+.nc-name { font-size: 0.95rem; font-weight: 700; color: var(--gold2); transition: color 0.25s; }
+.nc-ar { font-family: 'Amiri', serif; font-size: 0.9rem; color: var(--muted); line-height: 1.2; transition: color 0.25s; }
+.nc-desc { font-size: 0.68rem; color: var(--muted); margin-top: 1px; transition: color 0.25s; }
+
+.nc-times { text-align: right; flex-shrink: 0; }
+.nc-time { font-size: 1.25rem; font-weight: 800; color: var(--text); letter-spacing: -0.01em; transition: color 0.25s; }
+.nc-subtime { font-size: 0.65rem; color: var(--muted); margin-top: 1px; transition: color 0.25s; }
+
+.notif-btn {
+  background: transparent;
+  border: none;
+  font-size: 1rem;
+  cursor: pointer;
+  padding: 2px 4px;
+  border-radius: 6px;
+  transition: transform 0.2s;
+  flex-shrink: 0;
+  line-height: 1;
+}
+.notif-btn:hover { transform: scale(1.2); }
+.notif-btn.active { filter: drop-shadow(0 0 4px var(--gold)); }
+
+/* ── TAHAJJUD ── */
+.tahajjud-card {
+  margin: 12px 20px 0;
+  background: #070c14;
+  border: 1px solid #111d2a;
+  border-radius: 14px;
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  animation: fadeUp 0.5s ease 0.55s both;
+}
+.tj-icon { font-size: 1.1rem; }
+.tj-text { font-size: 0.75rem; color: var(--muted); line-height: 1.5; }
+.tj-text strong { color: #5b8fa8; display: block; }
+.tj-time { font-size: 1rem; font-weight: 700; color: #3a6a85; margin-left: auto; }
+
+/* ── INSTALL BANNER ── */
+.install-banner {
+  margin: 14px 20px 0;
+  padding: 14px 16px;
+  background: linear-gradient(135deg, rgba(63,191,173,0.08), rgba(201,168,76,0.05));
+  border: 1px solid rgba(63,191,173,0.2);
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  animation: fadeUp 0.5s ease 0.6s both;
+}
+.ib-icon { font-size: 1.5rem; }
+.ib-text { flex: 1; }
+.ib-title { font-size: 0.85rem; font-weight: 700; color: var(--teal2); }
+.ib-sub { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+.ib-btn {
+  background: var(--teal);
+  color: #0a0e1a;
+  border: none;
+  border-radius: 10px;
+  padding: 8px 14px;
+  font-family: 'Nunito', sans-serif;
+  font-weight: 800;
+  font-size: 0.8rem;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.2s, transform 0.15s;
+}
+.ib-btn:hover { background: var(--teal2); transform: scale(1.03); }
+.ib-close {
+  background: none; border: none; color: var(--muted);
+  font-size: 1rem; cursor: pointer; padding: 4px;
+}
+
+/* ── SETTINGS MODAL ── */
+.modal-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.75);
+  backdrop-filter: blur(4px);
+  z-index: 100;
+  display: flex;
+  align-items: flex-end;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+.modal-overlay.open {
+  opacity: 1;
+  pointer-events: all;
+}
+.modal-sheet {
+  background: #111827;
+  border: 1px solid var(--border);
+  border-radius: 24px 24px 0 0;
+  padding: 20px 20px calc(20px + var(--safe-bottom));
+  width: 100%;
+  transform: translateY(100%);
+  transition: transform 0.35s cubic-bezier(.32,1,.4,1);
+}
+.modal-overlay.open .modal-sheet { transform: translateY(0); }
+
+.modal-handle {
+  width: 40px; height: 4px;
+  background: var(--border);
+  border-radius: 99px;
+  margin: 0 auto 20px;
+}
+.modal-title {
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: var(--text);
+  margin-bottom: 16px;
+}
+.setting-row {
+  display: flex;
+  align-items: center;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+  gap: 12px;
+}
+.setting-row:last-child { border-bottom: none; }
+.setting-icon { font-size: 1.2rem; width: 28px; text-align: center; }
+.setting-info { flex: 1; }
+.setting-label { font-size: 0.9rem; font-weight: 600; color: var(--text); }
+.setting-sub { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+.toggle-switch {
+  width: 44px; height: 26px;
+  background: var(--border);
+  border-radius: 99px;
+  position: relative;
+  cursor: pointer;
+  transition: background 0.25s;
+  flex-shrink: 0;
+}
+.toggle-switch.on { background: var(--teal); }
+.toggle-switch::after {
+  content: '';
+  position: absolute;
+  top: 3px; left: 3px;
+  width: 20px; height: 20px;
+  background: white;
+  border-radius: 50%;
+  transition: transform 0.25s cubic-bezier(.34,1.56,.64,1);
+}
+.toggle-switch.on::after { transform: translateX(18px); }
+
+.setting-select {
+  background: var(--card2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font-family: 'Nunito', sans-serif;
+  font-size: 0.8rem;
+  padding: 6px 10px;
+  cursor: pointer;
+  outline: none;
+}
+
+/* ── ANIMATIONS ── */
+@keyframes fadeDown {
+  from { opacity: 0; transform: translateY(-14px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(201,168,76,0); }
+  50% { box-shadow: 0 0 0 6px rgba(201,168,76,0.15); }
+}
+.namaz-card.next-up { animation-name: pulse; animation-duration: 2.5s; animation-iteration-count: infinite; animation-timing-function: ease; }
+
+.namaz-card:nth-child(1) { animation-delay: 0.15s; }
+.namaz-card:nth-child(2) { animation-delay: 0.22s; }
+.namaz-card:nth-child(3) { animation-delay: 0.29s; }
+.namaz-card:nth-child(4) { animation-delay: 0.36s; }
+.namaz-card:nth-child(5) { animation-delay: 0.43s; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="app-header">
+  <div class="header-top">
+    <div>
+      <div class="header-arabic">مواقيت الصلاة</div>
+      <div class="header-hijri" id="hijri-date"></div>
+    </div>
+    <div class="btn-settings" onclick="openSettings()">⚙️</div>
+  </div>
+  <div class="city-row">
+    <div class="city-name" id="city-name">📍 Определяем...</div>
+    <div class="city-date" id="greg-date"></div>
+  </div>
+</div>
+
+<!-- CLOCK -->
+<div class="clock-section">
+  <div class="clock-card">
+    <div class="clock-ornament">الله</div>
+    <div class="clock-time" id="clock-time">--:--:--</div>
+    <div class="clock-sub">
+      <div>
+        <div class="next-prayer-label">Следующий намаз</div>
+        <div class="next-prayer-name" id="next-name">—</div>
+      </div>
+      <div class="next-prayer-countdown" id="next-countdown"></div>
+    </div>
+  </div>
+</div>
+
+<!-- NOTIFICATION BAR -->
+<div class="notif-bar ask" id="notif-bar" onclick="requestNotifPermission()">
+  <span class="nb-icon">🔔</span>
+  <span>Включить уведомления о намазах</span>
+  <span class="nb-arrow">›</span>
+</div>
+
+<!-- PROGRESS -->
+<div class="progress-section">
+  <div class="prog-row">
+    <span>Прогресс дня</span>
+    <span class="prog-count" id="prog-text">0 / 5 намазов</span>
+  </div>
+  <div class="prog-track"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
+</div>
+
+<!-- SUNRISE -->
+<div class="sunrise-pill">
+  <span class="sp-icon">🌅</span>
+  <span class="sp-label">Восход солнца</span>
+  <span class="sp-time" id="sunrise-time">5:23</span>
+</div>
+
+<!-- NAMAZ LIST -->
+<div class="namaz-section" id="namaz-list"></div>
+
+<!-- TAHAJJUD -->
+<div class="tahajjud-card">
+  <span class="tj-icon">⭐</span>
+  <div class="tj-text">
+    <strong>Тахаджуд / Витр</strong>
+    Лучшее время для дополнительной молитвы
+  </div>
+  <div class="tj-time" id="tahajjud-time">00:51</div>
+</div>
+
+<!-- INSTALL BANNER -->
+<div class="install-banner" id="install-banner" style="display:none">
+  <span class="ib-icon">📲</span>
+  <div class="ib-text">
+    <div class="ib-title">Добавить на рабочий стол</div>
+    <div class="ib-sub">Работает как приложение, без браузера</div>
+  </div>
+  <button class="ib-btn" onclick="installApp()">Установить</button>
+  <button class="ib-close" onclick="document.getElementById('install-banner').style.display='none'">✕</button>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div class="modal-overlay" id="settings-modal" onclick="closeSettingsOutside(event)">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title">⚙️ Настройки</div>
+
+    <div class="setting-row">
+      <span class="setting-icon">🕌</span>
+      <div class="setting-info">
+        <div class="setting-label">Мазхаб (время Аср)</div>
+        <div class="setting-sub">Влияет на расчёт послеполуденного намаза</div>
+      </div>
+      <select class="setting-select" id="madhab-select" onchange="saveSetting('madhab', this.value); renderPrayers()">
+        <option value="hanafi">Ханафи</option>
+        <option value="shafi">Шафи'и</option>
+      </select>
+    </div>
+
+    <div class="setting-row">
+      <span class="setting-icon">⏰</span>
+      <div class="setting-info">
+        <div class="setting-label">Предупреждение заранее</div>
+        <div class="setting-sub">За сколько минут уведомлять</div>
+      </div>
+      <select class="setting-select" id="prep-select" onchange="saveSetting('prepMins', this.value)">
+        <option value="5">5 мин</option>
+        <option value="10">10 мин</option>
+        <option value="15" selected>15 мин</option>
+        <option value="20">20 мин</option>
+        <option value="30">30 мин</option>
+      </select>
+    </div>
+
+    <div class="setting-row">
+      <span class="setting-icon">🔔</span>
+      <div class="setting-info">
+        <div class="setting-label">Уведомление перед намазом</div>
+        <div class="setting-sub">Напоминание для подготовки</div>
+      </div>
+      <div class="toggle-switch on" id="toggle-prep" onclick="toggleSetting('showPrep', this)"></div>
+    </div>
+
+    <div class="setting-row">
+      <span class="setting-icon">🕌</span>
+      <div class="setting-info">
+        <div class="setting-label">Уведомление в момент намаза</div>
+        <div class="setting-sub">Точное время молитвы</div>
+      </div>
+      <div class="toggle-switch on" id="toggle-exact" onclick="toggleSetting('showExact', this)"></div>
+    </div>
+
+    <div class="setting-row">
+      <span class="setting-icon">📍</span>
+      <div class="setting-info">
+        <div class="setting-label">Город</div>
+        <div class="setting-sub" id="location-status">Нажмите для определения</div>
+      </div>
+      <button class="ib-btn" style="font-size:0.75rem;padding:6px 10px" onclick="detectLocation()">Обновить</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── DATA ───────────────────────────────────────────────────────────────────
+
+const PRAYERS_DATA = {
+  // Default: Khujand, April 28, 2026
+  default: {
+    city: 'Худжанд',
+    date: '28 апреля 2026',
+    hijri: '11 Зуль-Ка\'да 1447 هـ',
+    sunrise: '5:23',
+    tahajjud: '00:51',
+    prayers: [
+      { key:'fajr',   name:'Фаджр',  ar:'الفجر',   desc:'Утренний намаз',          emoji:'🌙', time:'03:41', h:3,  m:41 },
+      { key:'zuhr',   name:'Зухр',   ar:'الظهر',   desc:'Полуденный намаз',         emoji:'☀️', time:'12:21', h:12, m:21 },
+      { key:'asr_h',  name:'Аср',    ar:'العصر',   desc:'Послеполуденный намаз',    emoji:'🌤', time:'17:14', h:17, m:14, subHanafi:true },
+      { key:'asr_s',  name:'Аср',    ar:'العصر',   desc:'Послеполуденный намаз',    emoji:'🌤', time:'16:11', h:16, m:11, subShafi:true, hidden:true },
+      { key:'maghrib',name:'Магриб', ar:'المغرب',  desc:'Вечерний намаз',           emoji:'🌇', time:'19:15', h:19, m:15 },
+      { key:'isha',   name:'Иша',    ar:'العشاء',  desc:'Ночной намаз',             emoji:'🌌', time:'20:52', h:20, m:52 },
+    ]
+  }
+};
+
+// ─── SETTINGS ───────────────────────────────────────────────────────────────
+
+function getSetting(key, def) {
+  try { const v = localStorage.getItem('namaz_' + key); return v !== null ? JSON.parse(v) : def; }
+  catch { return def; }
+}
+function saveSetting(key, val) {
+  try { localStorage.setItem('namaz_' + key, JSON.stringify(val)); } catch {}
+}
+function toggleSetting(key, el) {
+  const cur = getSetting(key, true);
+  const next = !cur;
+  saveSetting(key, next);
+  el.classList.toggle('on', next);
+}
+
+// ─── SCHEDULE NOTIFICATIONS ──────────────────────────────────────────────────
+
+let scheduledNotifs = new Set();
+
+function scheduleNotifications(prayers) {
+  if (Notification.permission !== 'granted') return;
+  if (!('serviceWorker' in navigator)) return;
+
+  navigator.serviceWorker.ready.then(reg => {
+    const now = new Date();
+    const prepMins = parseInt(getSetting('prepMins', 15));
+    const showPrep = getSetting('showPrep', true);
+    const showExact = getSetting('showExact', true);
+    const madhab = getSetting('madhab', 'hanafi');
+
+    prayers.forEach(p => {
+      if (madhab === 'hanafi' && p.subShafi) return;
+      if (madhab === 'shafi' && p.subHanafi) return;
+
+      const prayerTime = new Date();
+      prayerTime.setHours(p.h, p.m, 0, 0);
+
+      const prepTime = new Date(prayerTime.getTime() - prepMins * 60000);
+      const prepKey = p.key + '_prep';
+      const exactKey = p.key + '_exact';
+
+      if (showPrep && prepTime > now && !scheduledNotifs.has(prepKey)) {
+        scheduledNotifs.add(prepKey);
+        const delay = prepTime.getTime() - now.getTime();
+        reg.active && reg.active.postMessage({
+          type: 'SCHEDULE_NOTIFICATION',
+          id: prepKey,
+          title: `🕌 ${p.name} через ${prepMins} минут`,
+          body: `Намаз начнётся в ${p.time}. Подготовьтесь.`,
+          delay
+        });
+      }
+
+      if (showExact && prayerTime > now && !scheduledNotifs.has(exactKey)) {
+        scheduledNotifs.add(exactKey);
+        const delay = prayerTime.getTime() - now.getTime();
+        reg.active && reg.active.postMessage({
+          type: 'SCHEDULE_NOTIFICATION',
+          id: exactKey,
+          title: `🕌 Время намаза — ${p.name}`,
+          body: `الله أكبر · ${p.ar} · ${p.time}`,
+          delay
+        });
+      }
+    });
+  });
+}
+
+// ─── NOTIFICATION PERMISSION ─────────────────────────────────────────────────
+
+async function requestNotifPermission() {
+  if (!('Notification' in window)) {
+    alert('Ваш браузер не поддерживает уведомления');
+    return;
+  }
+  const perm = await Notification.requestPermission();
+  updateNotifBar(perm);
+  if (perm === 'granted') {
+    scheduleNotifications(getCurrentPrayers());
+  }
+}
+
+function updateNotifBar(perm) {
+  const bar = document.getElementById('notif-bar');
+  if (perm === 'granted') {
+    bar.className = 'notif-bar granted';
+    bar.innerHTML = '<span class="nb-icon">✅</span><span>Уведомления включены</span>';
+    bar.onclick = null;
+  } else if (perm === 'denied') {
+    bar.className = 'notif-bar denied';
+    bar.innerHTML = '<span class="nb-icon">🔕</span><span>Уведомления заблокированы. Разрешите в настройках браузера</span>';
+    bar.onclick = null;
+  } else {
+    bar.className = 'notif-bar ask';
+    bar.innerHTML = '<span class="nb-icon">🔔</span><span>Включить уведомления о намазах</span><span class="nb-arrow">›</span>';
+    bar.onclick = requestNotifPermission;
+  }
+}
+
+// ─── CLOCK & COUNTDOWN ───────────────────────────────────────────────────────
+
+function getCurrentPrayers() {
+  const data = PRAYERS_DATA.default;
+  const madhab = getSetting('madhab', 'hanafi');
+  return data.prayers.filter(p => {
+    if (madhab === 'hanafi' && p.subShafi) return false;
+    if (madhab === 'shafi' && p.subHanafi) return false;
+    return true;
+  });
+}
+
+function updateClock() {
+  const now = new Date();
+  const h = String(now.getHours()).padStart(2,'0');
+  const m = String(now.getMinutes()).padStart(2,'0');
+  const s = String(now.getSeconds()).padStart(2,'0');
+  document.getElementById('clock-time').textContent = `${h}:${m}:${s}`;
+
+  // Find next prayer
+  const prayers = getCurrentPrayers();
+  let next = null;
+  for (const p of prayers) {
+    const pt = new Date();
+    pt.setHours(p.h, p.m, 0, 0);
+    if (pt > now) { next = { p, pt }; break; }
+  }
+
+  if (next) {
+    document.getElementById('next-name').textContent = next.p.name + ' · ' + next.p.time;
+    const diff = Math.floor((next.pt - now) / 1000);
+    const dh = Math.floor(diff / 3600);
+    const dm = Math.floor((diff % 3600) / 60);
+    const ds = diff % 60;
+    const parts = [];
+    if (dh > 0) parts.push(dh + ' ч');
+    parts.push(String(dm).padStart(2,'0') + ' мин');
+    parts.push(String(ds).padStart(2,'0') + ' с');
+    document.getElementById('next-countdown').textContent = 'через ' + parts.join(' ');
+  } else {
+    document.getElementById('next-name').textContent = 'Все намазы выполнены 🤲';
+    document.getElementById('next-countdown').textContent = '';
+  }
+}
+
+// ─── RENDER PRAYERS ──────────────────────────────────────────────────────────
+
+function isPast(p) {
+  const now = new Date();
+  const pt = new Date(); pt.setHours(p.h, p.m, 0, 0);
+  return pt < now;
+}
+
+function isNext(p, prayers) {
+  const now = new Date();
+  for (const pr of prayers) {
+    const pt = new Date(); pt.setHours(pr.h, pr.m, 0, 0);
+    if (pt > now) return pr.key === p.key;
+  }
+  return false;
+}
+
+function getChecked() {
+  try { return JSON.parse(localStorage.getItem('namaz_checked') || '{}'); } catch { return {}; }
+}
+function setChecked(obj) {
+  try { localStorage.setItem('namaz_checked', JSON.stringify(obj)); } catch {}
+}
+
+function renderPrayers() {
+  const prayers = getCurrentPrayers();
+  const checked = getChecked();
+  const list = document.getElementById('namaz-list');
+  list.innerHTML = '';
+
+  let done = 0;
+  prayers.forEach((p, i) => {
+    if (checked[p.key]) done++;
+    const past = isPast(p);
+    const next = isNext(p, prayers);
+    const isDone = !!checked[p.key];
+
+    const card = document.createElement('div');
+    card.className = 'namaz-card' + (isDone ? ' done' : '') + (next && !isDone ? ' next-up' : '') + (past && !isDone ? ' past' : '');
+    card.style.animationDelay = (0.15 + i * 0.07) + 's';
+
+    const subLabel = p.subHanafi ? 'Ханафи мазхаб' : p.subShafi ? 'Шафи\'и мазхаб' : '';
+
+    card.innerHTML = `
+      <div class="nc-check">✓</div>
+      <div class="nc-emoji">${p.emoji}</div>
+      <div class="nc-info">
+        <div class="nc-name">${p.name}</div>
+        <div class="nc-ar">${p.ar}</div>
+        <div class="nc-desc">${p.desc}</div>
+      </div>
+      <div class="nc-times">
+        <div class="nc-time">${p.time}</div>
+        ${subLabel ? `<div class="nc-subtime">${subLabel}</div>` : ''}
+      </div>
+    `;
+    card.onclick = () => {
+      const ch = getChecked();
+      ch[p.key] = !ch[p.key];
+      setChecked(ch);
+      renderPrayers();
+    };
+    list.appendChild(card);
+  });
+
+  // Progress
+  const pct = (done / prayers.length) * 100;
+  document.getElementById('prog-fill').style.width = pct + '%';
+  document.getElementById('prog-text').textContent = `${done} / ${prayers.length} намазов`;
+}
+
+// ─── LOCATION ────────────────────────────────────────────────────────────────
+
+function detectLocation() {
+  const status = document.getElementById('location-status');
+  status.textContent = 'Определяем...';
+
+  if (!navigator.geolocation) {
+    status.textContent = 'Геолокация недоступна';
+    return;
+  }
+
+  navigator.geolocation.getCurrentPosition(pos => {
+    const { latitude, longitude } = pos.coords;
+    fetch(`https://nominatim.openstreetmap.org/reverse?lat=${latitude}&lon=${longitude}&format=json&accept-language=ru`)
+      .then(r => r.json())
+      .then(data => {
+        const city = data.address.city || data.address.town || data.address.village || 'Ваш город';
+        document.getElementById('city-name').textContent = '📍 ' + city;
+        saveSetting('city', city);
+        status.textContent = city;
+      })
+      .catch(() => {
+        status.textContent = 'Не удалось определить';
+      });
+  }, () => {
+    document.getElementById('city-name').textContent = '📍 Худжанд';
+    status.textContent = 'Доступ запрещён — показываем Худжанд';
+  });
+}
+
+// ─── INSTALL PWA ─────────────────────────────────────────────────────────────
+
+let deferredPrompt = null;
+
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('install-banner').style.display = 'flex';
+});
+
+async function installApp() {
+  if (!deferredPrompt) {
+    alert('Чтобы добавить на рабочий стол:\niOS: Кнопка «Поделиться» → «На экран "Домой"»\nAndroid: Меню браузера → «Добавить на главный экран»');
+    return;
+  }
+  deferredPrompt.prompt();
+  const { outcome } = await deferredPrompt.userChoice;
+  if (outcome === 'accepted') {
+    document.getElementById('install-banner').style.display = 'none';
+  }
+  deferredPrompt = null;
+}
+
+// ─── SETTINGS MODAL ──────────────────────────────────────────────────────────
+
+function openSettings() {
+  document.getElementById('settings-modal').classList.add('open');
+  // Sync toggles
+  document.getElementById('toggle-prep').classList.toggle('on', getSetting('showPrep', true));
+  document.getElementById('toggle-exact').classList.toggle('on', getSetting('showExact', true));
+  document.getElementById('madhab-select').value = getSetting('madhab', 'hanafi');
+  document.getElementById('prep-select').value = getSetting('prepMins', 15);
+}
+
+function closeSettingsOutside(e) {
+  if (e.target === document.getElementById('settings-modal'))
+    document.getElementById('settings-modal').classList.remove('open');
+}
+
+// ─── INIT ────────────────────────────────────────────────────────────────────
+
+function init() {
+  // Dates
+  const data = PRAYERS_DATA.default;
+  document.getElementById('hijri-date').textContent = data.hijri;
+  document.getElementById('greg-date').textContent = data.date;
+  document.getElementById('city-name').textContent = '📍 ' + (getSetting('city', null) || data.city);
+  document.getElementById('sunrise-time').textContent = data.sunrise;
+  document.getElementById('tahajjud-time').textContent = data.tahajjud;
+
+  // Render
+  renderPrayers();
+  updateClock();
+  setInterval(updateClock, 1000);
+
+  // Notification status
+  if ('Notification' in window) {
+    updateNotifBar(Notification.permission);
+    if (Notification.permission === 'granted') {
+      setTimeout(() => scheduleNotifications(getCurrentPrayers()), 2000);
+    }
+  }
+
+  // Service Worker
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+}
+
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
